@@ -156,6 +156,8 @@ class SyncReviewPolicyTests(unittest.TestCase):
         self.assertIn('Keep `README.md` current', skill)
         self.assertTrue(action.allowed('README.md'))
         self.assertFalse(action.allowed('scripts/protected.py'))
+        self.assertIn('\n          push: restricted\n', workflow_text)
+        self.assertNotIn('push: disabled', workflow_text)
 
 
 if __name__ == '__main__':

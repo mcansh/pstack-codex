@@ -273,6 +273,55 @@ class SyncTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'GH_TOKEN'):
                 sync.github_api('repos/cursor/plugins/commits/main')
 
+    def test_github_api_retries_transient_archive_errors(self):
+        for code in (429, 500):
+            with self.subTest(code=code):
+                calls = self.github_responses(code, b'archive')
+                with patch.dict(os.environ, {'GH_TOKEN': 'token', 'GITHUB_TOKEN': ''}):
+                    with patch.object(sync.urllib.request, 'build_opener', return_value=calls['opener']):
+                        self.assertEqual(b'archive', sync.github_api('repos/cursor/plugins/tarball/abc'))
+                self.assertEqual(2, len(calls['urls']))
+
+    def test_github_api_stops_after_repeated_rate_limits(self):
+        calls = self.github_responses(429, None)
+        with patch.dict(os.environ, {'GH_TOKEN': 'token', 'GITHUB_TOKEN': ''}):
+            with patch.object(sync.urllib.request, 'build_opener', return_value=calls['opener']):
+                with self.assertRaisesRegex(ValueError, r'HTTP 429'):
+                    sync.github_api('repos/cursor/plugins/tarball/abc')
+        self.assertEqual(4, len(calls['urls']))
+
+    def test_github_api_does_not_retry_a_missing_archive(self):
+        calls = self.github_responses(404, None)
+        with patch.dict(os.environ, {'GH_TOKEN': 'token', 'GITHUB_TOKEN': ''}):
+            with patch.object(sync.urllib.request, 'build_opener', return_value=calls['opener']):
+                with self.assertRaisesRegex(ValueError, r'HTTP 404'):
+                    sync.github_api('repos/cursor/plugins/tarball/abc')
+        self.assertEqual(1, len(calls['urls']))
+
+    def github_responses(self, code, body):
+        import email.message
+
+        urls = []
+        headers = email.message.Message()
+        headers['Retry-After'] = '0'
+
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        class Opener:
+            def open(self, request, timeout=None):
+                urls.append(request.full_url)
+                if body is None or len(urls) == 1:
+                    raise sync.urllib.error.HTTPError(
+                        request.full_url, code, 'status', headers, io.BytesIO(b'no'))
+                return Response(body)
+
+        return {'opener': Opener(), 'urls': urls}
+
     def test_archive_downloads_upstream_without_gh(self):
         payload = io.BytesIO()
         with tarfile.open(fileobj=payload, mode='w') as tar:
