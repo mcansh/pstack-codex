@@ -49,7 +49,7 @@ jobs:
         with:
           model: ${{ vars.UPSTREAM_SYNC_MODEL || 'openai/gpt-sol' }}
           timeout: 20m
-          push: disabled
+          push: restricted
           shell: restricted
           progress_comments: disabled
           prompt_file: .github/prompts/sync-upstream.md

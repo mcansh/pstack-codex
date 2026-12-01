@@ -10,6 +10,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import time
 import tempfile
 import urllib.error
 import urllib.parse
@@ -41,23 +42,35 @@ def github_api(path):
     token = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
     if not token:
         raise ValueError('Set GH_TOKEN or GITHUB_TOKEN to read upstream from GitHub')
-    request = urllib.request.Request(
-        'https://api.github.com/' + path.lstrip('/'),
-        headers={
-            'Accept': 'application/vnd.github+json',
-            'Authorization': 'Bearer ' + token,
-            'User-Agent': 'pstack-sync-upstream',
-            'X-GitHub-Api-Version': '2022-11-28',
-        },
-    )
     opener = urllib.request.build_opener(_StripAuthRedirect)
-    try:
-        with opener.open(request, timeout=60) as response:
-            return response.read()
-    except urllib.error.HTTPError as error:
-        raise ValueError(f'GitHub API {path} failed (HTTP {error.code})') from error
-    except urllib.error.URLError as error:
-        raise ValueError(f'GitHub API {path} failed ({error.reason})') from error
+    delay = 1
+    for attempt in range(4):
+        request = urllib.request.Request(
+            'https://api.github.com/' + path.lstrip('/'),
+            headers={
+                'Accept': 'application/vnd.github+json',
+                'Authorization': 'Bearer ' + token,
+                'User-Agent': 'pstack-sync-upstream',
+                'X-GitHub-Api-Version': '2022-11-28',
+            },
+        )
+        try:
+            with opener.open(request, timeout=60) as response:
+                return response.read()
+        except urllib.error.HTTPError as error:
+            if error.code not in {429, 500, 502, 503, 504} or attempt == 3:
+                raise ValueError(f'GitHub API {path} failed (HTTP {error.code})') from error
+            time.sleep(retry_delay(error, delay))
+            delay = min(delay * 2, 30)
+        except urllib.error.URLError as error:
+            raise ValueError(f'GitHub API {path} failed ({error.reason})') from error
+
+
+def retry_delay(error, fallback):
+    value = error.headers.get('Retry-After') if error.headers is not None else None
+    if value is not None and str(value).isdigit():
+        return min(int(value), 30)
+    return fallback
 
 
 def safe_path(name):
