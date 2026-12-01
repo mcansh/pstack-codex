@@ -126,7 +126,7 @@ class SyncTests(unittest.TestCase):
         self.assertIn('<<<<<<< codex', (self.stage / 'tree' / path).read_text())
         with self.assertRaisesRegex(ValueError, '--reviewed'):
             sync.apply(self.root, self.stage, False)
-        with self.assertRaisesRegex(ValueError, 'Resolve conflicts'):
+        with self.assertRaisesRegex(ValueError, 'working tree was not changed'):
             sync.apply(self.root, self.stage, True)
         plan['conflicts'] = []
         (self.stage / 'plan.json').write_text(json.dumps(plan))
@@ -173,7 +173,7 @@ class SyncTests(unittest.TestCase):
         self.prepare()
         before = sync.snapshot(sync.files(self.root))
         (self.stage / 'tree/invalid').write_text('invalid')
-        with self.assertRaises(subprocess.CalledProcessError):
+        with self.assertRaisesRegex(ValueError, 'was not applied'):
             sync.apply(self.root, self.stage, True)
         self.assertEqual(before, sync.snapshot(sync.files(self.root)))
 
@@ -286,8 +286,9 @@ class SyncTests(unittest.TestCase):
         calls = self.github_responses(429, None)
         with patch.dict(os.environ, {'GH_TOKEN': 'token', 'GITHUB_TOKEN': ''}):
             with patch.object(sync.urllib.request, 'build_opener', return_value=calls['opener']):
-                with self.assertRaisesRegex(ValueError, r'HTTP 429'):
+                with self.assertRaisesRegex(ValueError, r'HTTP 429') as caught:
                     sync.github_api('repos/cursor/plugins/tarball/abc')
+                self.assertIn('working tree is unchanged', str(caught.exception))
         self.assertEqual(4, len(calls['urls']))
 
     def test_github_api_does_not_retry_a_missing_archive(self):
