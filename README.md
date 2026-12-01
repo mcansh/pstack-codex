@@ -98,7 +98,7 @@ To enable the workflow after merging it into the default branch:
 3. In **Settings > Actions > General > Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**.
 4. In Pullfrog's repository console, choose **Custom (set in workflow)** for the model. The workflow defaults to `openai/gpt-sol`; optionally set the repository variable `UPSTREAM_SYNC_MODEL` to another [Pullfrog OpenAI model specifier](https://docs.pullfrog.com/models).
 
-Change the workflow's cron expression to adjust the cadence. Failed runs retain the staged candidate and Codex summary as artifacts for diagnosis.
+Change the workflow's cron expression to adjust the cadence. Failed runs retain the staged candidate and Codex summary as artifacts for diagnosis. A rerun prepares a new candidate and does not load the upstream-sync-diagnostics artifact. To keep edits to a rejected candidate, download that artifact into a source checkout and follow the local prepare and apply steps above.
 The adaptation job has a read-only GitHub workflow token and OIDC permission for Pullfrog's credential exchange. Pullfrog may edit the prepared candidate. Its push permission is restricted, which selects Codex's workspace-write sandbox and still blocks a push to the default branch. Disabled push selects a read-only sandbox, so the reviewer cannot clear conflicts. Shell isolation stays enabled. A separate job opens the PR after validation; the workflow does not merge it.
 
 Run the workflow helper tests with `python3 scripts/test-sync-action.py`.
