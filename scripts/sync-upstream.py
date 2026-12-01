@@ -59,11 +59,27 @@ def github_api(path):
                 return response.read()
         except urllib.error.HTTPError as error:
             if error.code not in {429, 500, 502, 503, 504} or attempt == 3:
-                raise ValueError(f'GitHub API {path} failed (HTTP {error.code})') from error
+                detail = f'GitHub API {path} failed (HTTP {error.code})'
+                if attempt == 3:
+                    detail += (
+                        ' after 4 attempts. The upstream archive was not downloaded and the working tree is unchanged. '
+                        'Rerun Sync upstream pstack after GitHub accepts the request.'
+                    )
+                raise ValueError(detail) from error
             time.sleep(retry_delay(error, delay))
             delay = min(delay * 2, 30)
         except urllib.error.URLError as error:
             raise ValueError(f'GitHub API {path} failed ({error.reason})') from error
+
+
+def conflict_message(conflicts):
+    paths = ', '.join(str(item.get('path', 'unknown')) for item in conflicts) or 'unknown'
+    return (
+        f'Unresolved upstream conflicts: {paths}. '
+        'The candidate was rejected and the working tree was not changed. '
+        'Edit the staged files, remove the resolved entries from plan.json conflicts, and rerun Sync upstream pstack. '
+        'Do not publish this candidate.'
+    )
 
 
 def retry_delay(error, fallback):
@@ -300,7 +316,7 @@ def apply(root, stage, reviewed):
     for name in plan['initial']:
         safe_path(name)
     if plan['conflicts']:
-        raise ValueError('Resolve conflicts and clear plan.json conflicts before applying')
+        raise ValueError(conflict_message(plan['conflicts']))
     current = files(root)
     if snapshot(current) != plan['initial']:
         raise ValueError('Local files changed since preparation; prepare a fresh stage')
@@ -315,7 +331,17 @@ def apply(root, stage, reviewed):
     for name, (data, _) in candidate.items():
         if re.search(rb'^(<<<<<<< |=======\s*$|>>>>>>> )', data, re.MULTILINE):
             raise ValueError(f'Unresolved conflict markers: {name}')
-    subprocess.run([sys.executable, str(root / 'scripts/check-plugin.py'), '--root', str(stage / 'tree')], check=True)
+    try:
+        subprocess.run(
+            [sys.executable, str(root / 'scripts/check-plugin.py'), '--root', str(stage / 'tree')],
+            check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as error:
+        detail = (error.stderr or error.stdout or '').strip()
+        raise ValueError(
+            'Candidate failed plugin checks and was not applied. '
+            'The working tree was not changed. Fix the candidate and rerun Sync upstream pstack. '
+            'Do not publish this candidate. ' + detail
+        ) from error
     if snapshot(files(root)) != plan['initial']:
         raise ValueError('Local files changed during validation')
     changed = sorted(name for name in current.keys() | candidate.keys() if current.get(name) != candidate.get(name))
