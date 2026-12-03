@@ -21,11 +21,15 @@ If Codex shows a namespaced skill name, use that exact name. `$poteto-help` expl
 
 ## What is included
 
-All 58 upstream top-level skills, the 22 poteto-mode playbooks, principle references, two delegate prompt files, a shared worker brief, and the PR watcher and worktree audit tools. Run tools only when a workflow needs them. The PR watcher requires Bun. Statechart runs TypeScript on Node.js, Bun, or Deno. PR operations also require an available host integration, authenticated `gh`, or the upstream optional `origin` CLI. The worktree audit additionally needs Bash, Git, jq, and standard Unix tools.
+All 59 upstream top-level skills, the 22 poteto-mode playbooks, principle references, two delegate prompt files, a shared worker brief, and the PR watcher and worktree audit tools. Run tools only when a workflow needs them. The PR watcher requires Bun. Statechart runs TypeScript on Node.js, Bun, or Deno. PR operations also require an available host integration, authenticated `gh`, or the upstream optional `origin` CLI. The worktree audit additionally needs Bash, Git, jq, and standard Unix tools.
+
+Use [$reframe](skills/reframe/SKILL.md) to find expert terms for what you are building, ground them in sources, and rewrite your description with those terms.
 
 Large or cross-cutting programs route to `figure-it-out`. Upstream removed the orchestration playbook and the Node plan checker; multi-phase planning now produces an evidence-backed checklist without that checker. The worker brief carries the Codex runtime, scope, authorization, and verification rules into delegates.
 
-The [statechart skill](skills/statechart/SKILL.md) checks a TLA+ model and draws it as a Mermaid user flow, with the shortest path to each state that breaks a rule. Its scripts run on Node 22.18 to 22.x, Node 23.6 or later, Bun 1.1.5 or later, or Deno 2.0 or later. The first run can install TLC and Java with mise; or set `TLA2TOOLS` to `tla2tools.jar` and `JAVA` to a Java 11+ binary. Optional SVG rendering uses Pele as described in the skill.
+The [statechart skill](skills/statechart/SKILL.md) draws a TLA+ model as a Mermaid user flow and reports the shortest paths to rule violations. It also audits a Lean 4 theorem and draws lemma dependencies and proof steps, flagging proof gaps, failing steps, native computation, and custom axioms. Its scripts run on Node 22.18 to 22.x, Node 23.6 or later, Bun 1.1.5 or later, or Deno 2.0 or later.
+
+TLA+ uses TLC and Java, which can be supplied via `TLA2TOOLS` and `JAVA` or installed with mise. The Lean path requires Lean `v4.34.1` and Lake via `LEAN_SYSROOT`, `PATH`, or a checksum-pinned mise fallback on Linux and macOS. Use trusted proof inputs and view modules because the tool elaborates package code and imports view modules. Optional SVG rendering uses Pele.
 
 The statechart launcher requires a POSIX shell. On native Windows, invoke `node --disable-warning=ExperimentalWarning skills/statechart/scripts/statechart.ts SPEC.tla` directly with a supported Node version. The sources include Windows process-tree cleanup and TLC CRLF parsing; native Windows behavior still needs runtime validation.
 
@@ -47,7 +51,7 @@ bun run typecheck
 The package check validates portable and Codex metadata, skill names and runtime pointers, local Markdown links, and the absence of Cursor settings paths.
 It also checks the documented README skill and playbook counts, the documented `node --test` globs and other check commands, and the worktree audit's behavior on a disposable Git repository.
 It does not exercise model behavior, remote agents, live PR operations, or every playbook.
-The Node suite skips TLC cases unless `TLA2TOOLS` is set. Its render tests install Pele and mermaid with npm on every run.
+The Node suite needs the dev dependencies from `skills/statechart/scripts/package.json`. It skips live TLC cases unless `TLA2TOOLS` is set and live Lean cases unless `LEAN_SYSROOT` points to Lean `v4.34.1`. The render tests use npm to provision Pele and Mermaid in the Statechart cache.
 
 ## Upstream
 
