@@ -1,6 +1,8 @@
 ### Eval
 
-**You own the experiment design. Plan, blind, run, synthesize.**
+**You own the experiment design. Plan, blind, run, synthesize.** Scale the design to the change: skip full evals for mechanical fixes, and use only the controls that can change the merge decision.
+
+Follow the [Codex runtime contract](../../codex-runtime.md). Use the host's actual delegation and isolation capabilities within the authorized scope.
 
 **Non-negotiables for blinding:**
 
@@ -10,16 +12,16 @@
 - Sanitize directory and slug names. Use project-shaped names a user might pick.
 - Don't tell the candidate other candidates exist.
 - The judge can know it's judging but sees outputs by sanitized label only, never by model name.
-- Comparing two variants: one judge scores both sets in a single pass on one scale, blind to which set each came from.
+- Comparing two variants: one judge scores both sets in a single pass on one scale, blind to which set each output came from. For pairwise judging, swap A/B order across two passes (count order flips as ties) to cancel position bias, and check whether winners are simply longer (verbosity bias).
 
 **Steps:**
 
-1. **Frame.** State what variant is under test and what behavior counts as success. Write the rubric (3-6 concrete criteria) for the judge only. Hold it back from candidates.
-2. **Set up sanitized environments.** Per-candidate working dir with the variant in place. Plant any context an organic task would have: a project skeleton, the skills the candidate would naturally read.
-3. **Author one organic prompt.** What a user would type. No leakage of what's being measured.
-4. **Spawn N parallel candidates** per the **arena** skill's Phase B, within the actual session capacity and delegation policy. Each works in an explicitly isolated sanitized directory. Use the same prompt for each. All roles inherit the parent model and effort unless a supported explicit choice is configured. Same-model candidates are independent attempts, not multi-model evidence.
-5. **Spawn one blinded judge** on a different model family per the **arena** skill's Phase C. Judge sees outputs by sanitized label and the rubric, never a model name.
-6. **Verify the chain from transcripts, not self-report.** Read each candidate's local transcript under the active conversation history exposed by the session. Use only explicitly exposed in-scope history, per the Codex runtime contract. Look at which files each candidate actually opened. Grade chain-following from the files it really read plus the shape of the code, never from the candidate's own claims.
-7. **Read every candidate output yourself** end to end. Compare to the judge's verdict. Disagreement means a model is biased or the rubric is ambiguous. Synthesize.
+1. **Frame and preregister.** Freeze the variants, tasks, grading checks, exclusion rule, and promote threshold before running. Pair the variant against an unmodified control arm on identical `(task, model)` cells. Add a negative-control task when the edit could over-trigger or bloat unrelated work. For multi-part edits, run an ablation (minimal subset or leave-one-out) so dead clauses do not ride along. Define deterministic behavioral checks first; write a 3-6 criterion rubric only for subjective dimensions a judge must score, and hold both back from candidates.
+2. **Set up sanitized environments.** Give each trial a fresh context and an explicitly isolated project snapshot with only the assigned variant, shared task inputs, and applicable instructions. Omit shared Git history, sibling variants, other runs, and grading material from the trial's environment and context. If the host cannot isolate them, record the limitation and leave the blinded comparison unverified.
+3. **Author organic prompts.** Use what a user would type and keep the measurement hidden. Pilot the baseline once to check for ceiling or floor effects before scaling up.
+4. **Run candidates** using [arena Phase B](../../arena/SKILL.md#phase-b-fan-out) within the host's capacity and delegation policy. Queue excess trials. Use the same prompt, model, and effort across each matched set. Inherit the parent model and effort unless a supported explicit role choice is configured. Run at least two fresh trials per condition when variance could change the verdict. Report the spread and call gaps within the observed noise inconclusive.
+5. **Grade deterministically first.** If subjective grading could change the outcome, use [arena Phase C](../../arena/SKILL.md#phase-c-cross-judge) to try a supported, explicitly configured cross-vendor judge. Give the judge only the sanitized outputs and subjective rubric. Report a missing judge and leave any required independent verdict unverified.
+6. **Check adherence and contamination.** Use only trial traces exposed to this session or explicitly supplied, in-scope history. Verify which files were opened and whether runs accessed held-out inputs. If the evidence is missing, mark adherence or blinding unverified. Grade chain-following from observed access and artifacts. When trials drop out or depart from the protocol, report totals over all assigned runs before any analysis that excludes them.
+7. **Read every candidate output** end to end. Compare your assessment with the judge's when one ran and investigate disagreements. For prose or judgment calls, include blinded output pairs so the operator can compare them directly.
 
-**Reply:** variant under test, rubric, per-candidate notes, judge's verdict, your synthesis, and a recommendation for whether to promote the variant.
+**Reply:** variant under test, checks and rubric, per-candidate notes, judge's verdict (if run), blinded pairs (when prose or judgment matters), your synthesis, and a recommendation for whether to promote, trim, or reject the variant.
