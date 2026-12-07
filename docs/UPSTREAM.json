@@ -1,8 +1,8 @@
 {
   "repository": "https://github.com/cursor/plugins",
   "path": "pstack",
-  "commit": "4d765844c6c93c170ea776e338068c78f9d56030",
-  "version": "0.15.50",
+  "commit": "e47f6af1606775691aa53350127c70f156b16fd4",
+  "version": "0.15.51",
   "license": "MIT",
   "author": "Lauren Tan"
 }

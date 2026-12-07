@@ -24,6 +24,7 @@ For a help request, read [README](../../README.md) and answer without starting t
 - Subtitled video catch-up: [ketchup-video](../ketchup-video/SKILL.md). Requires an available video renderer and frame inspection tools; pending decisions remain in text.
 - Prior work: [recall](../recall/SKILL.md). Uses only exposed in-scope history.
 - Personal style and lessons: [automate-me](../automate-me/SKILL.md), [reflect](../reflect/SKILL.md).
+- Audit existing agent-facing prose with [no-prose](../no-prose/SKILL.md). Its blinded ablation needs isolated runs and in-scope evidence. Use [correct](../correct/SKILL.md) for recurring agent mistakes.
 
 Playbooks belong to poteto-mode, not separate slash commands. Read its index to select bug fix, feature, refactoring, performance, shipping, babysit, or planning. Large or cross-cutting programs route to figure-it-out; there is no orchestration playbook. Use `$poteto-mode` plus a concrete goal and a pass/fail check. Use the exact namespaced name shown by Codex if another plugin supplies the same skill name.
 
