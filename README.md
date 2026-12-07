@@ -21,9 +21,11 @@ If Codex shows a namespaced skill name, use that exact name. `$poteto-help` expl
 
 ## What is included
 
-All 59 upstream top-level skills, the 22 poteto-mode playbooks, principle references, two delegate prompt files, a shared worker brief, and the PR watcher and worktree audit tools. Run tools only when a workflow needs them. The PR watcher requires Bun. Statechart runs TypeScript on Node.js, Bun, or Deno. PR operations also require an available host integration, authenticated `gh`, or the upstream optional `origin` CLI. The worktree audit additionally needs Bash, Git, jq, and standard Unix tools.
+All 60 upstream top-level skills, the 22 poteto-mode playbooks, principle references, two delegate prompt files, a shared worker brief, and the PR watcher and worktree audit tools. Run tools only when a workflow needs them. The PR watcher requires Bun. Statechart runs TypeScript on Node.js, Bun, or Deno. PR operations also require an available host integration, authenticated `gh`, or the upstream optional `origin` CLI. The worktree audit additionally needs Bash, Git, jq, and standard Unix tools.
 
 Use [$reframe](skills/reframe/SKILL.md) to find expert terms for what you are building, ground them in sources, and rewrite your description with those terms.
+
+Use [$no-prose](skills/no-prose/SKILL.md) to audit agent-facing documentation and replace enforceable instructions with code or checks. The [Eval playbook](skills/poteto-mode/playbooks/eval.md) supports blinded ablation when the host provides isolated runs and exposes in-scope run evidence.
 
 Large or cross-cutting programs route to `figure-it-out`. Upstream removed the orchestration playbook and the Node plan checker; multi-phase planning now produces an evidence-backed checklist without that checker. The worker brief carries the Codex runtime, scope, authorization, and verification rules into delegates.
 
