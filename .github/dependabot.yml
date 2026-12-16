@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      time: "10:00"
+      timezone: America/Detroit
+    assignees:
+      - mcansh
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+  - package-ecosystem: bun
+    directory: /skills/poteto-mode/scripts
+    schedule:
+      interval: weekly
+      time: "10:00"
+      timezone: America/Detroit
+    assignees:
+      - mcansh
+  - package-ecosystem: npm
+    directory: /skills/statechart/scripts
+    schedule:
+      interval: weekly
+      time: "10:00"
+      timezone: America/Detroit
+    assignees:
+      - mcansh
